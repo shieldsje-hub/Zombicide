@@ -1,4 +1,3 @@
-
 extends Node2D
 
 signal zombie_spawned(zombie: Node)
