@@ -4,7 +4,7 @@ var gridsize = (10) #changes side length ex: "gridsize = (3)" would make a 3x3 s
 var tilesize = 10.0 #changes how large the map is, should have little to no effect on gameplay
 var wallsize = tilesize/5 #how thick the walls are
 var roomnumber = int(7) # amount of rooms in the map (2x2 and 3x3)
-var furniture_saturation = 4 #generates furniture based on gridsize ex: "gridsize^2/10 creates 10 furniture if gridsize is 10
+var furniture_saturation = 10 #generates furniture based on gridsize ex: "gridsize^2/10 creates 10 furniture if gridsize is 10
 #don't change
 var squares = preload("square.tscn") #link to floor sprite, (1x1, scales with tilesize)
 var wall = preload("res://wall.tscn") #link to wall sprite, (1x1, scales with tilesize)
@@ -201,6 +201,7 @@ func room_generate():
 				
 			realpositions.clear()
 func wall_generate():
+	var wallref = {}
 	var wallcount = {}
 	var doors = []
 	for w in walls:
@@ -209,74 +210,140 @@ func wall_generate():
 			wallcount[key] += 1
 		else:
 			wallcount[key] = 1
+			wallref[key] = w
+		if wallcount[key] > 1:
+			doortile.erase(wallref[key])
+		
 	for i in rooms:
-		var doortile = i.pick_random()
-		if i.size() == 4:
-			if doortile == i[0]:
-				if randi_range(0 , 1) == 0:
-					if not doortile.x == 0.0:
-						doors.append({ "x": doortile.x, "y": doortile.y, "stage": 3 })
-				else:
-					if not doortile.y == 0.0:
-						doors.append({ "x": doortile.x, "y": doortile.y, "stage": 0 })
-			if doortile == i[1]:
-				if randi_range(0 , 1) == 0:
-					if not doortile.y == 0.0:
-						doors.append({ "x": doortile.x, "y": doortile.y, "stage": 0 })
-				else:
-					doors.append({ "x": doortile.x, "y": doortile.y, "stage": 1 })
-			if doortile == i[2]:
-				if randi_range(0 , 1) == 0:
-					doors.append({ "x": doortile.x, "y": doortile.y, "stage": 2 })
-				else:
-					if not doortile.x == 0.0:
-						doors.append({ "x": doortile.x, "y": doortile.y, "stage": 3 })
-			if doortile == i[3]:
-				if randi_range(0 , 1) == 0:
-					doors.append({ "x": doortile.x, "y": doortile.y, "stage": 1 })
-				else:
-					doors.append({ "x": doortile.x, "y": doortile.y, "stage": 2 })
-		elif i.size() == 9:
-			if doortile == i[0]:
-				if randi_range(0 , 1) == 0:
-					if not doortile.x == 0.0:
-						if not doortile.x == 0.0:
-							doors.append({ "x": doortile.x, "y": doortile.y, "stage": 3 })
-				else:
-					if not doortile.y == 0.0:
-						doors.append({ "x": doortile.x, "y": doortile.y, "stage": 0 })
-			if doortile == i[1]:
-				if not doortile.y == 0.0:
-					doors.append({ "x": doortile.x, "y": doortile.y, "stage": 0 })
-			if doortile == i[2]:
-				if randi_range(0 , 1) == 0:
-					if not doortile.y == 0.0:
-						doors.append({ "x": doortile.x, "y": doortile.y, "stage": 0 })
-				else:
-					doors.append({ "x": doortile.x, "y": doortile.y, "stage": 1 })
-			if doortile == i[3]:
-				if not doortile.x == 0.0:
-					doors.append({ "x": doortile.x, "y": doortile.y, "stage": 3 })
-			if doortile == i[4]:
-				pass
-			if doortile == i[5]:
-					doors.append({ "x": doortile.x, "y": doortile.y, "stage": 1 })
-			if doortile == i[6]:
-				if randi_range(0 , 1) == 0:
-					if not doortile.x == 0.0:
-						doors.append({ "x": doortile.x, "y": doortile.y, "stage": 3 })
-				else:
-					doors.append({ "x": doortile.x, "y": doortile.y, "stage": 2 })
-			if doortile == i[7]:
-					doors.append({ "x": doortile.x, "y": doortile.y, "stage": 2 })
-			if doortile == i[8]:
-				if randi_range(0 , 1) == 0:
-					doors.append({ "x": doortile.x, "y": doortile.y, "stage": 1 })
-				else:
-					doors.append({ "x": doortile.x, "y": doortile.y, "stage": 2 })
+		var door_picked = false
+		var attempts = 0
+		while not door_picked and attempts < 20:
+			attempts += 1
+			var selectdoortile = i.pick_random()
+			if i.size() == 4:
+				if selectdoortile == i[0]:
+					if randi_range(0 , 1) == 0:
+						if not selectdoortile.x == 0.0:
+							var key = get_wall_key(selectdoortile.x, selectdoortile.y, 3)
+							if wallcount.get(key, 0) == 1:
+								doors.append({ "x": selectdoortile.x, "y": selectdoortile.y, "stage": 3 })
+								door_picked = true
+					else:
+						if not selectdoortile.y == 0.0:
+							var key = get_wall_key(selectdoortile.x, selectdoortile.y, 0)
+							if wallcount.get(key, 0) == 1:
+								doors.append({ "x": selectdoortile.x, "y": selectdoortile.y, "stage": 0 })
+								door_picked = true
+				if selectdoortile == i[1]:
+					if randi_range(0 , 1) == 0:
+						if not selectdoortile.y == 0.0:
+							var key = get_wall_key(selectdoortile.x, selectdoortile.y, 0)
+							if wallcount.get(key, 0) == 1:
+								doors.append({ "x": selectdoortile.x, "y": selectdoortile.y, "stage": 0 })
+								door_picked = true
+					else:
+						var key = get_wall_key(selectdoortile.x, selectdoortile.y, 1)
+						if wallcount.get(key, 0) == 1:
+							doors.append({ "x": selectdoortile.x, "y": selectdoortile.y, "stage": 1 })
+							door_picked = true
+				if selectdoortile == i[2]:
+					if randi_range(0 , 1) == 0:
+						var key = get_wall_key(selectdoortile.x, selectdoortile.y, 2)
+						if wallcount.get(key, 0) == 1:
+							doors.append({ "x": selectdoortile.x, "y": selectdoortile.y, "stage": 2 })
+							door_picked = true
+					else:
+						if not selectdoortile.x == 0.0:
+							var key = get_wall_key(selectdoortile.x, selectdoortile.y, 3)
+							if wallcount.get(key, 0) == 1:
+								doors.append({ "x": selectdoortile.x, "y": selectdoortile.y, "stage": 3 })
+								door_picked = true
+				if selectdoortile == i[3]:
+					if randi_range(0 , 1) == 0:
+						var key = get_wall_key(selectdoortile.x, selectdoortile.y, 1)
+						if wallcount.get(key, 0) == 1:
+							doors.append({ "x": selectdoortile.x, "y": selectdoortile.y, "stage": 1 })
+							door_picked = true
+					else:
+						var key = get_wall_key(selectdoortile.x, selectdoortile.y, 2)
+						if wallcount.get(key, 0) == 1:
+							doors.append({ "x": selectdoortile.x, "y": selectdoortile.y, "stage": 2 })
+							door_picked = true
+			elif i.size() == 9:
+				if selectdoortile == i[0]:
+					if randi_range(0 , 1) == 0:
+						if not selectdoortile.x == 0.0:
+							var key = get_wall_key(selectdoortile.x, selectdoortile.y, 3)
+							if wallcount.get(key, 0) == 1:
+								doors.append({ "x": selectdoortile.x, "y": selectdoortile.y, "stage": 3 })
+								door_picked = true
+					else:
+						if not selectdoortile.y == 0.0:
+							var key = get_wall_key(selectdoortile.x, selectdoortile.y, 0)
+							if wallcount.get(key, 0) == 1:
+								doors.append({ "x": selectdoortile.x, "y": selectdoortile.y, "stage": 0 })
+								door_picked = true
+				if selectdoortile == i[1]:
+					if not selectdoortile.y == 0.0:
+						var key = get_wall_key(selectdoortile.x, selectdoortile.y, 0)
+						if wallcount.get(key, 0) == 1:
+							doors.append({ "x": selectdoortile.x, "y": selectdoortile.y, "stage": 0 })
+							door_picked = true
+				if selectdoortile == i[2]:
+					if randi_range(0 , 1) == 0:
+						if not selectdoortile.y == 0.0:
+							var key = get_wall_key(selectdoortile.x, selectdoortile.y, 0)
+							if wallcount.get(key, 0) == 1:
+								doors.append({ "x": selectdoortile.x, "y": selectdoortile.y, "stage": 0 })
+								door_picked = true
+					else:
+						var key = get_wall_key(selectdoortile.x, selectdoortile.y, 1)
+						if wallcount.get(key, 0) == 1:
+							doors.append({ "x": selectdoortile.x, "y": selectdoortile.y, "stage": 1 })
+							door_picked = true
+				if selectdoortile == i[3]:
+					if not selectdoortile.x == 0.0:
+						var key = get_wall_key(selectdoortile.x, selectdoortile.y, 3)
+						if wallcount.get(key, 0) == 1:
+							doors.append({ "x": selectdoortile.x, "y": selectdoortile.y, "stage": 3 })
+							door_picked = true
+				if selectdoortile == i[4]:
+					pass
+				if selectdoortile == i[5]:
+					var key = get_wall_key(selectdoortile.x, selectdoortile.y, 1)
+					if wallcount.get(key, 0) == 1:
+						doors.append({ "x": selectdoortile.x, "y": selectdoortile.y, "stage": 1 })
+						door_picked = true
+				if selectdoortile == i[6]:
+					if randi_range(0 , 1) == 0:
+						if not selectdoortile.x == 0.0:
+							var key = get_wall_key(selectdoortile.x, selectdoortile.y, 3)
+							if wallcount.get(key, 0) == 1:
+								doors.append({ "x": selectdoortile.x, "y": selectdoortile.y, "stage": 3 })
+								door_picked = true
+					else:
+						var key = get_wall_key(selectdoortile.x, selectdoortile.y, 2)
+						if wallcount.get(key, 0) == 1:
+							doors.append({ "x": selectdoortile.x, "y": selectdoortile.y, "stage": 2 })
+							door_picked = true
+				if selectdoortile == i[7]:
+					var key = get_wall_key(selectdoortile.x, selectdoortile.y, 2)
+					if wallcount.get(key, 0) == 1:
+						doors.append({ "x": selectdoortile.x, "y": selectdoortile.y, "stage": 2 })
+						door_picked = true
+				if selectdoortile == i[8]:
+					if randi_range(0 , 1) == 0:
+						var key = get_wall_key(selectdoortile.x, selectdoortile.y, 1)
+						if wallcount.get(key, 0) == 1:
+							doors.append({ "x": selectdoortile.x, "y": selectdoortile.y, "stage": 1 })
+							door_picked = true
+					else:
+						var key = get_wall_key(selectdoortile.x, selectdoortile.y, 2)
+						if wallcount.get(key, 0) == 1:
+							doors.append({ "x": selectdoortile.x, "y": selectdoortile.y, "stage": 2 })
+							door_picked = true
 	for i in walls:
 		var key = get_wall_key(i.x, i.y, i.stage)
-
 		if wallcount[key] > 1:
 			continue 
 		wallstage = i.stage
@@ -284,6 +351,7 @@ func wall_generate():
 		tiley = i.y 
 		var newwall = wall.instantiate()
 		if doors.has(i):
+			
 			newwall.get_child(1).self_modulate = Color.YELLOW
 			doortile.append(Vector2(i.x, i.y)) 
 		if wallstage == 0:
@@ -293,7 +361,6 @@ func wall_generate():
 				newwall.scale.y = wallsize
 				newwall.global_position.x = tilex
 				newwall.name = str(int(tilex), "_", int(tiley), "_", 0 , "Wall")
-				print(int(tiley), "_", int(tilex), "_", 0 , "Wall")
 				add_child(newwall)
 		elif wallstage == 1:
 			
@@ -333,18 +400,60 @@ func get_wall_key(x, y, stage):
 	return ""
 func generate_furniture():
 	furnoccupied_tiles = occupied_tiles
+	for x in walls:
+		walloccupied_tiles.append(x)
 	for i in furnoccupied_tiles:
 		if doortile.has(i):
 			furnoccupied_tiles.erase(i)
+	for i in walloccupied_tiles:
+		if doortile.has(Vector2(i.x, i.y)):
+			walloccupied_tiles.erase(i)
+	for i in walloccupied_tiles:
+		if not occupied_tiles.has(Vector2(i.x, i.y)):
+			walloccupied_tiles.erase(i)
 	for i in range(furniture_saturation):
-		var randpos = furnoccupied_tiles.pick_random()
 		if randi_range(0,1) == 0:
+			var randpos = furnoccupied_tiles.pick_random()
 			var newtable = table.instantiate()
 			newtable.global_position = randpos
+			furnoccupied_tiles.erase(randpos)
 			furnoccupied_tiles.erase(randpos)
 			newtable.scale = Vector2(tilesize * 0.6, tilesize * 0.6)
 			add_child(newtable)
 		else:
-			pass
+			var randpos = walloccupied_tiles.pick_random()
+			var newwar = table.instantiate()
+			newwar.self_modulate = Color.YELLOW
+			newwar.name = str(int(randpos.x), "_", int(randpos.y), "furniture")
+			print(str(int(randpos.x), "_", int(randpos.y), "furniture"))
+			if randpos.stage == 0:
+				newwar.global_position.x = randpos.x 
+				newwar.global_position.y = randpos.y - ((tilesize/2) - (wallsize))
+				furnoccupied_tiles.erase(randpos)
+				walloccupied_tiles.erase(randpos)
+				newwar.scale = Vector2(tilesize * 0.8, tilesize * 0.3)
+				add_child(newwar)
+			elif randpos.stage == 1:
+				newwar.global_position.x = randpos.x + ((tilesize/2) - (wallsize))
+				newwar.global_position.y = randpos.y 
+				furnoccupied_tiles.erase(randpos)
+				walloccupied_tiles.erase(randpos)
+				newwar.scale = Vector2(tilesize * 0.3, tilesize * 0.8)
+				add_child(newwar)
+			elif randpos.stage == 2:
+				newwar.global_position.x = randpos.x 
+				newwar.global_position.y = randpos.y + ((tilesize/2) - (wallsize))
+				furnoccupied_tiles.erase(randpos)
+				walloccupied_tiles.erase(randpos)
+				newwar.scale = Vector2(tilesize * 0.8, tilesize * 0.3)
+				add_child(newwar)
+			elif randpos.stage == 3:
+				newwar.global_position.x = randpos.x - ((tilesize/2) - (wallsize))
+				newwar.global_position.y = randpos.y 
+				furnoccupied_tiles.erase(randpos)
+				walloccupied_tiles.erase(randpos)
+				newwar.scale = Vector2(tilesize * 0.3, tilesize * 0.8)
+				add_child(newwar)
+			
 			#add wardrobe/wall locked furniture
 		
