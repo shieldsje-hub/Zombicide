@@ -1,4 +1,3 @@
-
 extends Node2D
 
 signal zombie_spawned(zombie: Node)
@@ -55,7 +54,6 @@ func _on_zombie_died(zombie: Node) -> void:
 func activate_all_zombies() -> void:
 	# Use a copy because zombies may die during activation.
 	var active_zombies = zombies.duplicate()
-
 	for zombie in active_zombies:
 		if is_instance_valid(zombie):
 			zombie.activate()

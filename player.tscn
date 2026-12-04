@@ -16,7 +16,6 @@ shader_parameter/glow_size = 3.0
 [node name="CharacterBody2D" type="CharacterBody2D" parent="." unique_id=357527017]
 collision_layer = 2
 script = ExtResource("1_onrkg")
-tile_size = 100
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="CharacterBody2D" unique_id=559388316]
 shape = SubResource("CircleShape2D_sh265")
